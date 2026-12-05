@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "전체 복사 (CopyAll)",
+  "version": "1.0",
+  "description": "페이지의 모든 글을 서식째 복사합니다. 스크롤 칸, 가로 스크롤, 다른 사이트 프레임까지.",
+  "action": { "default_title": "이 페이지 글 전부 복사" },
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+C" }, "description": "전체 복사 열기" }
+  },
+  "icons": { "128": "icon128.png" }
+}

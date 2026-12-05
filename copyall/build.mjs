@@ -1,0 +1,22 @@
+// node copyall/build.mjs  (terser 필요: TERSER=/path/to/node_modules/terser/dist/bundle.min.js)
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const dir = path.dirname(new URL(import.meta.url).pathname);
+const require = createRequire(import.meta.url);
+const { minify } = require(process.env.TERSER || 'terser');
+
+const core = fs.readFileSync(path.join(dir, 'src/core.js'), 'utf8');
+const ui = fs.readFileSync(path.join(dir, 'src/ui.js'), 'utf8');
+const lib = core + '\n' + ui;
+
+// 확장 프로그램용 (자동 실행 없음)
+fs.writeFileSync(path.join(dir, 'extension/copyall.js'), lib);
+
+// 북마클릿용 (한 줄, 실행하면 창을 엶)
+const min = (await minify(lib + '\nwindow.__copyall.open();', { compress: true, mangle: true, format: { comments: false, ascii_only: true } })).code;
+fs.writeFileSync(path.join(dir, 'copyall.min.js'), min);
+const href = 'javascript:' + encodeURIComponent('(function(){' + min + '})();void 0');
+const tpl = fs.readFileSync(path.join(dir, 'src/index.tpl.html'), 'utf8');
+fs.writeFileSync(path.join(dir, 'index.html'), tpl.replace('{{BOOKMARKLET}}', href).replace('{{SIZE}}', Math.round(href.length / 1024) + 'KB'));
+console.log('bookmarklet', href.length, 'chars');

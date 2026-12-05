@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전체 복사 시험 페이지</title>
+<style>
+  body { font-family: system-ui, "Malgun Gothic", sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; color: #222; }
+  section { border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+  .tag { font-size: 12px; color: #888; }
+  .vs { height: 110px; overflow: auto; border: 1px solid #ccc; padding: 4px; }
+  .hs { width: 100%; overflow-x: auto; }
+  .hs table { border-collapse: collapse; }
+  .hs td, .hs th { border: 1px solid #ccc; padding: 4px 8px; white-space: nowrap; }
+  .clip { height: 40px; overflow: hidden; border: 1px dashed #aaa; }
+  .nest-out { height: 120px; overflow: auto; border: 1px solid #999; padding: 4px; }
+  .nest-in { height: 60px; overflow: auto; border: 1px solid #c55; margin: 6px 0; }
+  .virt { height: 150px; overflow: auto; border: 1px solid #36c; position: relative; }
+  .lazy { height: 120px; overflow: auto; border: 1px solid #3a3; }
+  .script { height: 90px; overflow: auto; white-space: pre; font-family: Consolas, monospace; background: #f6f6f6; padding: 6px; }
+  .wide { white-space: nowrap; overflow-x: auto; border: 1px solid #ccc; padding: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
+  .grid > div > div { background: #eef; padding: 2px 4px; }
+  .fake-h { font-size: 32px; font-weight: 700; }
+  .nocopy { user-select: none; }
+</style>
+</head>
+<body class="nocopy">
+<h1>시험 제목 MARK-H1</h1>
+<p>보통 문단입니다. <b>MARK-BOLD 굵은 글</b>, <span style="font-weight:700">MARK-SPANBOLD 스타일로 굵게</span>, <i>MARK-ITALIC</i>, <a href="https://example.com/page">MARK-LINK 링크</a>.</p>
+<div class="fake-h">MARK-FAKEH 태그 없이 큰 글씨 제목</div>
+
+<section><div class="tag">1. 세로 스크롤 칸 (50줄)</div>
+  <div class="vs" id="vs"></div></section>
+
+<section><div class="tag">2. 가로 스크롤 표 (30칸)</div>
+  <div class="hs"><table id="ht"></table></div></section>
+
+<section><div class="tag">3. 잘려서 안 보이는 글 (overflow hidden)</div>
+  <div class="clip" id="clip"></div></section>
+
+<section><div class="tag">4. 스크롤 칸 안의 스크롤 칸</div>
+  <div class="nest-out">MARK-NEST-OUT-TOP<div class="nest-in" id="nestin"></div>MARK-NEST-OUT-BOTTOM 바깥 끝</div></section>
+
+<section><div class="tag">5. 한 줄로 아주 긴 글 (가로로 밀어야 보임)</div>
+  <div class="wide">MARK-WIDE-START 이 줄은 아주 깁니다 ———————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————— 끝에 숨은 글 MARK-WIDE-END</div></section>
+
+<section><div class="tag">6. 스크립트(대본) 상자 — 줄바꿈 유지 + 스크롤</div>
+  <div class="script" id="script"></div></section>
+
+<section><div class="tag">7. 글상자(textarea) 속 코드</div>
+  <textarea rows="3" cols="40" id="ta"></textarea></section>
+
+<section><div class="tag">8. 목록</div>
+  <ul><li>MARK-LI-1 첫째</li><li>MARK-LI-2 둘째<ol><li>MARK-LI-2a 안쪽 하나</li><li>MARK-LI-2b 안쪽 둘</li></ol></li></ul></section>
+
+<section><div class="tag">9. div로 만든 표 (role=table)</div>
+  <div role="table" class="grid-t">
+    <div role="row" class="grid"><div role="columnheader">MARK-GRID-H1</div><div role="columnheader">MARK-GRID-H2</div><div role="columnheader">MARK-GRID-H3</div></div>
+    <div role="row" class="grid"><div role="cell">MARK-GRID-A1</div><div role="cell">MARK-GRID-A2</div><div role="cell">MARK-GRID-A3</div></div>
+  </div></section>
+
+<section><div class="tag">10. Shadow DOM (웹 컴포넌트)</div>
+  <x-card><span>MARK-SLOT 슬롯으로 들어간 글</span></x-card>
+  <x-closed></x-closed></section>
+
+<section><div class="tag">11. 같은 사이트 iframe</div>
+  <iframe id="fsame" style="width:100%;height:90px;border:1px solid #ccc" srcdoc="<h3>MARK-IFRAME-SAME 프레임 제목</h3><div style='height:40px;overflow:auto'>MARK-IFRAME-SCROLL-1<br>MARK-IFRAME-SCROLL-2<br>MARK-IFRAME-SCROLL-3<br>MARK-IFRAME-SCROLL-4</div>"></iframe></section>
+
+<section><div class="tag">12. 다른 사이트 iframe (북마크로는 못 읽음, 확장 프로그램은 읽음)</div>
+  <iframe id="fx" style="width:100%;height:70px;border:1px solid #ccc"></iframe></section>
+
+<section><div class="tag">13. 가상 스크롤 목록 (1000줄, 보이는 줄만 화면에 있음)</div>
+  <div class="virt" id="virt"><div id="virtSpacer"></div></div></section>
+
+<section><div class="tag">14. 내리면 더 불러오는 목록 (3번 더)</div>
+  <div class="lazy" id="lazy"></div></section>
+
+<div style="display:none">MARK-HIDDEN 숨겨진 글 (기본은 빼고, 옵션으로 넣기)</div>
+<p>마지막 문단 MARK-END</p>
+
+<script>
+  var pad = function (i, w) { return String(i).padStart(w, '0'); };
+  var vs = document.getElementById('vs');
+  for (var i = 1; i <= 50; i++) { var p = document.createElement('div'); p.textContent = 'MARK-VS-' + pad(i, 2) + ' 세로 스크롤 줄'; vs.appendChild(p); }
+  var ht = document.getElementById('ht'), tr = document.createElement('tr');
+  for (var c = 1; c <= 30; c++) { var th = document.createElement('th'); th.textContent = 'MARK-HC-' + pad(c, 2); tr.appendChild(th); }
+  ht.appendChild(tr);
+  for (var r = 1; r <= 3; r++) { tr = document.createElement('tr'); for (c = 1; c <= 30; c++) { var td = document.createElement('td'); td.textContent = 'MARK-TC-' + r + '-' + pad(c, 2); tr.appendChild(td); } ht.appendChild(tr); }
+  var clip = document.getElementById('clip');
+  for (i = 1; i <= 10; i++) { p = document.createElement('div'); p.textContent = 'MARK-CLIP-' + pad(i, 2); clip.appendChild(p); }
+  var nin = document.getElementById('nestin');
+  for (i = 1; i <= 12; i++) { p = document.createElement('div'); p.textContent = 'MARK-NEST-IN-' + pad(i, 2); nin.appendChild(p); }
+  var sc = [];
+  for (i = 1; i <= 20; i++) sc.push((i % 2 ? '진행자: ' : '    게스트: ') + 'MARK-SCRIPT-' + pad(i, 2) + ' 대사');
+  document.getElementById('script').textContent = sc.join('\n');
+  document.getElementById('ta').value = 'function MARK_TEXTAREA() {\n  return "들여쓰기 유지";\n}';
+
+  customElements.define('x-card', class extends HTMLElement {
+    constructor() { super(); var s = this.attachShadow({ mode: 'open' }); s.innerHTML = '<h2>MARK-SHADOW 그림자 속 제목</h2><p><strong>MARK-SHADOW-BOLD</strong> <slot></slot></p>'; }
+  });
+  customElements.define('x-closed', class extends HTMLElement {
+    constructor() { super(); var s = this.attachShadow({ mode: 'closed' }); s.innerHTML = '<p>MARK-CLOSED 닫힌 shadow 속 글</p>'; }
+  });
+
+  // 다른 사이트 프레임: ?x=주소 로 바꿀 수 있음 (기본은 data: 주소 = 다른 출처)
+  var xs = new URLSearchParams(location.search).get('x');
+  document.getElementById('fx').src = xs || 'data:text/html;charset=utf-8,' + encodeURIComponent('<p>MARK-XFRAME 다른 출처 프레임 글</p>');
+
+  // 가상 스크롤: 1000줄 중 보이는 20줄만 DOM에 둠
+  var virt = document.getElementById('virt'), sp = document.getElementById('virtSpacer'), RH = 22, N = 1000;
+  sp.style.height = (N * RH) + 'px';
+  function draw() {
+    var first = Math.floor(virt.scrollTop / RH), html = '';
+    [].slice.call(virt.querySelectorAll('.vrow')).forEach(function (e) { e.remove(); });
+    for (var k = first; k < Math.min(N, first + 10); k++) {
+      var d = document.createElement('div'); d.className = 'vrow';
+      d.style.cssText = 'position:absolute;left:4px;top:' + (k * RH) + 'px;height:' + RH + 'px';
+      d.textContent = 'MARK-VIRT-' + pad(k + 1, 4) + ' 가상 줄'; virt.appendChild(d);
+    }
+  }
+  virt.addEventListener('scroll', draw); draw();
+
+  // 게으른 로딩: 바닥에 닿으면 10줄씩 3번 더
+  var lazy = document.getElementById('lazy'), page = 0;
+  function more() { for (var k = 1; k <= 10; k++) { var d = document.createElement('div'); d.textContent = 'MARK-LAZY-' + page + '-' + pad(k, 2); lazy.appendChild(d); } page++; }
+  more();
+  lazy.addEventListener('scroll', function () {
+    if (page < 4 && lazy.scrollTop + lazy.clientHeight >= lazy.scrollHeight - 2) setTimeout(more, 100);
+  });
+
+  // 복사 막는 사이트 흉내
+  document.addEventListener('copy', function (e) { e.preventDefault(); });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+</script>
+</body>
+</html>
