@@ -52,14 +52,18 @@
   </div>
 
   <div class="card">
-    <h2>폰 — 크롬</h2>
-    <p class="who">끌어다 놓기가 안 되니 북마크 주소에 붙여넣어요</p>
+    <h2>폰 — 크롬·삼성 인터넷</h2>
+    <p class="who">끌어다 놓기가 안 되니 북마크 주소에 짧은 코드를 붙여넣어요</p>
     <ol>
-      <li><button id="copyCode">코드 복사</button> <span id="copied" class="note"></span></li>
-      <li>아무 페이지에서 ☆ 북마크 추가 → <b>수정</b></li>
-      <li>이름은 <b>전체복사</b>, 주소(URL) 칸은 지우고 붙여넣기 → 저장</li>
-      <li>쓸 때: 복사할 페이지의 <b>주소창에 "전체복사"</b>를 치고 → 목록에 뜬 별 모양 북마크를 눌러요</li>
+      <li><button id="copyCode">폰용 코드 복사</button> <span id="copied" class="note"></span></li>
+      <li>아무 페이지에서 북마크 추가 → <b>북마크 편집</b></li>
+      <li>이름은 <b>전체복사</b>, <b>웹 주소</b> 칸은 다 지우고 꾹 눌러 붙여넣기 → <b>저장</b></li>
+      <li>쓸 때: 복사할 페이지를 열어 둔 채로<br>
+        · 삼성 인터넷: 아래 메뉴 <b>북마크</b> → <b>전체복사</b><br>
+        · 크롬: 주소창에 <b>전체복사</b> 입력 → 목록에 뜬 ☆ 항목 누르기 (엔터 누르면 검색돼요)</li>
     </ol>
+    <p class="note">폰용 코드는 이 사이트에서 본체를 불러와요. 보안이 아주 엄격한 몇몇 사이트에선 안 될 수 있어요.</p>
+    <a id="short" href="{{SHORT}}" hidden></a>
   </div>
 
   <div class="card">
@@ -87,7 +91,7 @@
 </main>
 <script>
   document.getElementById('copyCode').onclick = function () {
-    var code = document.getElementById('bm').getAttribute('href');
+    var code = document.getElementById('short').getAttribute('href');
     var done = function () { document.getElementById('copied').textContent = '복사됐어요'; };
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { fallback(); });
     else fallback();
