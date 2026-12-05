@@ -21,5 +21,5 @@ const tpl = fs.readFileSync(path.join(dir, 'src/index.tpl.html'), 'utf8');
 // 폰용 짧은 코드: 주소 길이 제한(삼성 인터넷 2048자)이 있어 본체는 이 사이트에서 불러옴
 const shortCode = "(function(){try{var s=document.createElement('script');s.src='https://podokajoa.github.io/Motion-trainer/copyall/copyall.min.js?v='+Date.now();s.onerror=function(){alert('이 사이트는 외부 코드를 막아 둬서 안 돼요. PC 북마크나 확장 프로그램을 써 주세요.')};document.documentElement.appendChild(s)}catch(e){alert('이 사이트에서는 안 돼요. PC 북마크나 확장 프로그램을 써 주세요.')}})()";
 const shortHref = 'javascript:' + shortCode.replace(/ /g, '%20');
-fs.writeFileSync(path.join(dir, 'index.html'), tpl.replace('{{BOOKMARKLET}}', href).replace('{{SHORT}}', shortHref.replace(/&/g, '&amp;').replace(/"/g, '&quot;')));
+fs.writeFileSync(path.join(dir, 'index.html'), tpl.replace('{{BOOKMARKLET}}', href));
 console.log('bookmarklet', href.length, 'chars, short', shortHref.length);
