@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전체 복사 — 페이지 글을 서식째 전부</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --fg:#16181d; --mut:#5b6270; --line:#e3e6ec; --blue:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; color:var(--fg); background:#f6f7f9; }
+  main { max-width:640px; margin:0 auto; padding:24px 18px 48px; }
+  h1 { font-size:28px; margin:0 0 4px; letter-spacing:-.5px; }
+  .lead { color:var(--mut); margin:0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:14px 0; }
+  .card h2 { font-size:18px; margin:0 0 2px; }
+  .card .who { font-size:13px; color:var(--mut); margin:0 0 10px; }
+  ol { margin:0; padding-left:22px; }
+  li { margin:4px 0; }
+  .bm { display:inline-block; background:var(--blue); color:#fff; font-weight:800; text-decoration:none; padding:10px 18px; border-radius:10px; margin:8px 0; cursor:grab; }
+  button, .btn { display:inline-block; border:1px solid #cfd4dc; background:#fff; border-radius:10px; padding:9px 14px; font:inherit; font-size:15px; cursor:pointer; color:var(--fg); text-decoration:none; }
+  kbd { background:#eef0f3; border:1px solid #d5d9e0; border-radius:5px; padding:0 5px; font-size:13px; }
+  .note { font-size:14px; color:var(--mut); }
+  .what { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; font-size:14px; margin:0; padding:0; list-style:none; }
+  .what li::before { content:"✓ "; color:#16a34a; font-weight:700; }
+  code { background:#eef0f3; border-radius:4px; padding:0 4px; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>전체 복사</h1>
+  <p class="lead">페이지에 있는 글을 <b>하나도 빠짐없이, 서식째</b> 복사해요.</p>
+
+  <div class="card">
+    <ul class="what">
+      <li>스크롤 칸 안의 글</li><li>가로로 밀어야 보이는 표</li>
+      <li>잘려서 안 보이는 글</li><li>대본·코드 상자 (줄바꿈 유지)</li>
+      <li>제목·굵게·목록·표·링크</li><li>페이지 안의 다른 칸(iframe)</li>
+      <li>내려야 생기는 긴 목록</li><li>복사 막아 둔 페이지</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>PC — 설치 없이 (회사 PC도 OK)</h2>
+    <p class="who">크롬·엣지 북마크로 씁니다</p>
+    <ol>
+      <li>북마크바를 켜요: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></li>
+      <li>아래 파란 버튼을 <b>북마크바로 끌어다 놓아요</b><br>
+        <a class="bm" id="bm" href="{{BOOKMARKLET}}" onclick="alert('이 버튼은 누르는 게 아니라 북마크바로 끌어다 놓는 거예요.');return false;">전체복사</a></li>
+      <li>복사할 페이지에서 북마크 <b>전체복사</b>를 누르고 → <b>복사하기</b></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>폰 — 크롬</h2>
+    <p class="who">끌어다 놓기가 안 되니 북마크 주소에 붙여넣어요</p>
+    <ol>
+      <li><button id="copyCode">코드 복사</button> <span id="copied" class="note"></span></li>
+      <li>아무 페이지에서 ☆ 북마크 추가 → <b>수정</b></li>
+      <li>이름은 <b>전체복사</b>, 주소(URL) 칸은 지우고 붙여넣기 → 저장</li>
+      <li>쓸 때: 복사할 페이지의 <b>주소창에 "전체복사"</b>를 치고 → 목록에 뜬 별 모양 북마크를 눌러요</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>크롬 확장 프로그램 (선택)</h2>
+    <p class="who">집 PC용. 다른 사이트에서 끌어온 칸(광고·임베드 등)까지 읽어요</p>
+    <ol>
+      <li><a class="btn" href="copyall-extension.zip" download>확장 프로그램 내려받기</a> → 압축 풀기</li>
+      <li>주소창에 <code>chrome://extensions</code> → 오른쪽 위 <b>개발자 모드</b> 켜기</li>
+      <li><b>압축해제된 확장 프로그램 로드</b> → 푼 폴더 선택</li>
+      <li>쓸 때: 퍼즐 아이콘에서 <b>전체 복사</b> 누르기 (단축키 <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>)</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>쓰는 법</h2>
+    <ol>
+      <li><b>서식 그대로</b>: 워드·한글·노션·구글 문서에 붙여넣기 할 때</li>
+      <li><b>글자만</b>: 메모장·카톡. 표는 칸 사이가 탭이라 엑셀에 그대로 들어가요</li>
+      <li><b>마크다운</b>: 노션·깃허브·ChatGPT에 넣을 때</li>
+      <li>긴 목록이나 코드 편집기처럼 <b>내려야 글이 생기는</b> 곳은 <b>끝까지 내려보기</b>를 한 번 눌러요</li>
+    </ol>
+    <p class="note">글은 이 브라우저 안에서만 모아요. 어디로도 보내지 않아요.</p>
+    <p><a class="btn" href="test.html">시험 페이지에서 해 보기</a></p>
+  </div>
+</main>
+<script>
+  document.getElementById('copyCode').onclick = function () {
+    var code = document.getElementById('bm').getAttribute('href');
+    var done = function () { document.getElementById('copied').textContent = '복사됐어요'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { fallback(); });
+    else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  };
+</script>
+</body>
+</html>
