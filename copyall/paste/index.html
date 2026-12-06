@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전체 복사 · 주소로</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="../icon-192.png">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; color:#16181d; background:#f6f7f9; }
+  main { max-width:560px; margin:0 auto; padding:22px 16px 40px; }
+  h1 { font-size:28px; margin:0 0 4px; letter-spacing:-.5px; }
+  .lead { color:#5b6270; margin:0 0 18px; }
+  .step { background:#fff; border:1px solid #e3e6ec; border-radius:16px; padding:16px; margin:12px 0; }
+  .num { display:inline-flex; width:30px; height:30px; border-radius:50%; background:#2563eb; color:#fff; font-weight:800; align-items:center; justify-content:center; margin-right:8px; }
+  .t { font-weight:800; font-size:18px; }
+  input[type=text] { width:100%; margin-top:12px; padding:14px; font-size:16px; border:2px solid #cfd4dc; border-radius:12px; }
+  input[type=text]:focus { border-color:#2563eb; outline:0; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  button { font:inherit; font-size:17px; border-radius:12px; border:1px solid #cfd4dc; background:#fff; padding:13px; cursor:pointer; flex:1; }
+  button.go { background:#2563eb; color:#fff; border:0; font-weight:800; }
+  button:disabled { opacity:.55; }
+  #msg { margin:12px 2px 0; min-height:24px; font-size:15px; color:#5b6270; }
+  #msg.err { color:#b91c1c; font-weight:700; }
+  details { margin-top:18px; color:#5b6270; font-size:14px; }
+  details input { margin-top:8px; font-size:14px; }
+  .note { font-size:13px; color:#7a8190; margin-top:14px; }
+  #stage { position:fixed; left:0; top:0; width:1000px; height:800px; border:0; opacity:0; pointer-events:none; z-index:-1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>전체 복사</h1>
+  <p class="lead">복사하고 싶은 페이지의 주소만 넣으면 돼요</p>
+
+  <div class="step">
+    <div class="t"><span class="num">1</span>페이지 주소 붙여넣기</div>
+    <input id="url" type="text" inputmode="url" autocomplete="off" placeholder="https://..." aria-label="페이지 주소">
+    <div class="row"><button id="paste">📋 복사한 주소 붙여넣기</button></div>
+  </div>
+  <div class="step">
+    <div class="t"><span class="num">2</span>가져오기</div>
+    <div class="row"><button id="go" class="go">전체 글 가져오기</button></div>
+    <div id="msg"></div>
+  </div>
+
+  <details>
+    <summary>서버 주소 (처음 한 번만 확인)</summary>
+    <input id="relay" type="text" autocomplete="off" aria-label="서버 주소">
+  </details>
+  <p class="note"><a href="setup.html">서버 새 코드로 바꾸기 (처음 한 번)</a></p>
+  <p class="note">글은 내 Cloudflare 서버가 대신 열어서 가져와요. 로그인해야 보이는 페이지는 못 가져와요.</p>
+</main>
+<iframe id="stage" sandbox="allow-same-origin" title="" aria-hidden="true"></iframe>
+<script src="../copyall.lib.js"></script>
+<script>
+(function () {
+  var DEFAULT_RELAY = 'https://bus-relay.podokajoa.workers.dev';
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var relay = q.get('relay') || localStorage.getItem('copyall.relay') || DEFAULT_RELAY;
+  $('relay').value = relay;
+  $('relay').onchange = function () { relay = $('relay').value.trim().replace(/\/+$/, ''); localStorage.setItem('copyall.relay', relay); };
+  function say(t, err) { $('msg').textContent = t || ''; $('msg').className = err ? 'err' : ''; }
+
+  function findUrl(s) { var m = String(s || '').match(/https?:\/\/[^\s<>"']+/i); return m ? m[0] : ''; }
+  // 공유로 들어온 주소(url 또는 text)
+  var shared = findUrl(q.get('url')) || findUrl(q.get('text')) || findUrl(q.get('title'));
+  if (shared) $('url').value = shared;
+  else if (q.get('u')) $('url').value = q.get('u');
+
+  $('paste').onclick = function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { $('url').focus(); say('입력 칸을 꾹 눌러서 붙여넣기 해 주세요'); return; }
+    navigator.clipboard.readText().then(function (t) {
+      var u = findUrl(t); $('url').value = u || t.trim();
+      say(u ? '' : '복사한 글에서 주소를 못 찾았어요', !u);
+    }, function () { $('url').focus(); say('입력 칸을 꾹 눌러서 붙여넣기 해 주세요'); });
+  };
+
+  function loadStage(html, base) {
+    return new Promise(function (resolve, reject) {
+      var old = $('stage'), f = document.createElement('iframe');
+      f.id = 'stage'; f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true');
+      old.parentNode.replaceChild(f, old);
+      var tag = '<base href="' + base.replace(/"/g, '&quot;') + '">';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + tag; }) : tag + html;
+      var done = false;
+      function fin() { if (done) return; done = true; setTimeout(function () { resolve(f); }, 700); }
+      f.onload = fin; setTimeout(fin, 15000);
+      f.srcdoc = html;
+    });
+  }
+
+  $('go').onclick = function () {
+    var u = findUrl($('url').value) || $('url').value.trim();
+    if (!/^https?:\/\//i.test(u)) { say('주소가 https:// 로 시작해야 해요', true); return; }
+    var b = $('go'); b.disabled = true; say('페이지를 열어서 가져오는 중… (길면 30초쯤)');
+    fetch(relay + '/page?url=' + encodeURIComponent(u)).then(function (r) { return r.json().then(function (j) { if (r.status === 404) throw new Error('서버가 아직 옛날 코드예요. 아래 "서버 새 코드로 바꾸기"를 한 번 해 주세요');
+          if (!r.ok || j.error) throw new Error(j.error || ('서버 오류 ' + r.status)); return j; }); })
+      .then(function (j) { say('글을 모으는 중…'); return loadStage(j.html, j.url).then(function (f) { return { f: f, j: j }; }); })
+      .then(function (x) {
+        var doc = x.f.contentDocument;
+        if (!doc || !doc.body) throw new Error('페이지를 읽지 못했어요');
+        window.__copyall.open({ noDeep: true, blockedNote: '다른 사이트에서 불러온 칸 {n}개는 읽지 못했어요.', buildOpts: { doc: doc, url: x.j.url } });
+        var n = (doc.body.innerText || '').replace(/\s+/g, '').length;
+        say(n < 40 ? '글이 거의 없어요. 열린 뒤에 글이 채워지는 페이지라면 서버에 "브라우저 렌더링"을 켜야 해요.' : (x.j.mode === 'render' ? '브라우저로 열어서 가져왔어요' : '가져왔어요'), n < 40);
+      })
+      .catch(function (e) { say(e.message === 'Failed to fetch' ? '서버에 연결이 안 돼요. 아래 "서버 주소"를 확인해 주세요' : e.message, true); })
+      .then(function () { b.disabled = false; });
+  };
+
+  if (shared) say('공유로 받은 주소예요. "전체 글 가져오기"를 눌러 주세요');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

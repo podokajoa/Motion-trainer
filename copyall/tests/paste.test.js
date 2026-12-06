@@ -1,0 +1,33 @@
+const { chromium, devices } = require('playwright');
+const pad=(i,w)=>String(i).padStart(w,'0');
+(async()=>{
+  const exp=[];
+  exp.push('MARK-H1','MARK-BOLD','MARK-SPANBOLD','MARK-ITALIC','MARK-LINK','MARK-FAKEH','MARK-NEST-OUT-TOP','MARK-NEST-OUT-BOTTOM','MARK-WIDE-START','MARK-WIDE-END','MARK_TEXTAREA','MARK-LI-1','MARK-LI-2','MARK-LI-2a','MARK-LI-2b','MARK-GRID-H1','MARK-GRID-A3','MARK-IFRAME-SAME','MARK-END');
+  for(let i=1;i<=50;i++)exp.push('MARK-VS-'+pad(i,2));
+  for(let c=1;c<=30;c++){exp.push('MARK-HC-'+pad(c,2));for(let r=1;r<=3;r++)exp.push(`MARK-TC-${r}-${pad(c,2)}`)}
+  for(let i=1;i<=10;i++)exp.push('MARK-CLIP-'+pad(i,2));
+  for(let i=1;i<=12;i++)exp.push('MARK-NEST-IN-'+pad(i,2));
+  for(let i=1;i<=20;i++)exp.push('MARK-SCRIPT-'+pad(i,2));
+  for(let i=1;i<=4;i++)exp.push('MARK-IFRAME-SCROLL-'+i);
+  for(let p=0;p<4;p++)for(let k=1;k<=10;k++)exp.push(`MARK-LAZY-${p}-${pad(k,2)}`);
+  for(let i=1;i<=1000;i++)exp.push('MARK-VIRT-'+pad(i,4));
+  const b=await chromium.launch(); const ctx=await b.newContext({...devices['Pixel 7'],deviceScaleFactor:2}); await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://localhost:8000'});
+  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('http://localhost:8000/paste/index.html?relay=http://localhost:8003');
+  await p.fill('#url','http://localhost:8000/test-static.html'); 
+  await p.screenshot({path:'/tmp/catest/paste1.png'});
+  await p.click('#go'); await p.waitForSelector('#__copyall_host',{state:'attached',timeout:30000}); await p.waitForTimeout(400);
+  console.log('상태:',await p.textContent('#msg'));
+  const host=p.locator('#__copyall_host');
+  await p.screenshot({path:'/tmp/catest/paste2.png'});
+  await host.locator('button.copy').click(); await p.waitForTimeout(300);
+  const clip=await p.evaluate(async()=>{const it=(await navigator.clipboard.read())[0];const o={};for(const t of it.types)o[t]=await(await it.getType(t)).text();return o});
+  const txt=clip['text/plain'], html=clip['text/html'];
+  const miss=exp.filter(k=>!new RegExp(k.replace(/-/g,'\\-')+'(?![0-9])').test(txt));
+  console.log(`글자: ${exp.length-miss.length}/${exp.length}`, miss.slice(0,10));
+  const missH=exp.filter(k=>!new RegExp(k.replace(/-/g,'\\-')+'(?![0-9])').test(html)); console.log(`서식 HTML: ${exp.length-missH.length}/${exp.length}`);
+  console.log('형식:',Object.keys(clip).join(','), '| 제목h1:',/<h1>[^<]*MARK-H1/.test(html),'표 tr:',(html.match(/<tr>/g)||[]).length,'굵게:',/<b>MARK-BOLD/.test(html),'큰글씨→제목:',/<h1>MARK-FAKEH/.test(html));
+  console.log('깊이내려보기 버튼 숨김:', await host.locator('.row button').count()===1);
+  console.log('오류:',errs);
+  await b.close();
+})();
