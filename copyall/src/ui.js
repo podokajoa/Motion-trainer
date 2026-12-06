@@ -62,7 +62,8 @@
     var row = el('div', 'row');
     var deepBtn = el('button', '', '끝까지 내려보기');
     var saveBtn = el('button', '', '파일로 저장');
-    row.appendChild(deepBtn); row.appendChild(saveBtn); box.appendChild(row);
+    if (!o.noDeep) row.appendChild(deepBtn);
+    row.appendChild(saveBtn); box.appendChild(row);
 
     var opts = el('div', 'opts');
     function chk(key, label) {
@@ -84,7 +85,7 @@
     }
     function preview() { if (state.result) ta.value = current().text.slice(0, 20000); }
     function run() {
-      var r = state.result = C.build({ includeHidden: state.includeHidden, source: state.source, images: state.images, virtualMap: state.virtualMap || undefined, extraFrames: o.extraFrames });
+      var r = state.result = C.build(Object.assign({ includeHidden: state.includeHidden, source: state.source, images: state.images, virtualMap: state.virtualMap || undefined, extraFrames: o.extraFrames }, o.buildOpts || {}));
       var s = r.stats;
       big.textContent = fmtNum(r.chars) + '자 모음';
       var parts = [];
@@ -97,7 +98,7 @@
       hidLabel.textContent = '숨겨진 글도 넣기' + (s.hiddenChars && !state.includeHidden ? ' (' + fmtNum(s.hiddenChars) + '자 있음)' : '');
       if (s.blockedFrames.length) {
         warn.style.display = '';
-        warn.textContent = '다른 사이트에서 불러온 칸 ' + s.blockedFrames.length + '개는 보안 때문에 북마크로는 못 읽어요. 크롬 확장 프로그램 버전을 쓰면 같이 모아요.';
+        warn.textContent = o.blockedNote ? o.blockedNote.replace('{n}', s.blockedFrames.length) : '다른 사이트에서 불러온 칸 ' + s.blockedFrames.length + '개는 보안 때문에 북마크로는 못 읽어요. 크롬 확장 프로그램 버전을 쓰면 같이 모아요.';
       } else warn.style.display = 'none';
       copyBtn.textContent = '복사하기'; copyBtn.className = 'copy';
       preview();

@@ -52,14 +52,14 @@
   </div>
 
   <div class="card">
-    <h2>폰 — 크롬 앱</h2>
-    <p class="who">삼성 인터넷은 북마크 코드를 실행하지 않아서 크롬 앱으로만 돼요</p>
+    <h2>폰 — 삼성 인터넷·크롬 모두</h2>
+    <p class="who">북마크 없이, 페이지 주소만 붙여넣어요</p>
     <ol>
-      <li><button id="copyCode">폰용 코드 복사</button> <span id="copied" class="note"></span></li>
-      <li>크롬 오른쪽 위 <b>⋮</b> → 맨 위 줄 <b>☆</b> → 아래 띠의 <b>›</b></li>
-      <li><b>URL</b> 줄을 꾹 눌러 <b>모두 선택</b> → <b>붙여넣기</b> → 왼쪽 위 <b>←</b></li>
-      <li>쓸 때: 복사할 페이지에서 맨 위 칸에 <b>전체</b> 입력 → 목록의 ☆ <b>전체 복사</b> 누르기 (엔터 누르면 검색돼요)</li>
+      <li>복사할 페이지에서 <b>주소 칸을 눌러 주소를 복사</b></li>
+      <li><a class="btn" href="paste/">주소로 복사 열기</a></li>
+      <li><b>복사한 주소 붙여넣기</b> → <b>전체 글 가져오기</b> → <b>복사하기</b></li>
     </ol>
+    <p class="note">처음 한 번만 <a href="paste/setup.html">서버를 새 코드로 바꿔</a> 주세요. 로그인해야 보이는 페이지는 못 가져와요.</p>
   </div>
 
   <div class="card">
@@ -85,14 +85,5 @@
     <p><a class="btn" href="test.html">시험 페이지에서 해 보기</a></p>
   </div>
 </main>
-<script>
-  document.getElementById('copyCode').onclick = function () {
-    var code = document.getElementById('bm').getAttribute('href');
-    var done = function () { document.getElementById('copied').textContent = '복사됐어요'; };
-    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { fallback(); });
-    else fallback();
-    function fallback() { var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
-  };
-</script>
 </body>
 </html>

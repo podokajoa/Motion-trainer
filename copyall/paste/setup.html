@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서버 새 코드로 바꾸기</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; color:#16181d; background:#f6f7f9; }
+  main { max-width:560px; margin:0 auto; padding:22px 16px 40px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .lead { color:#5b6270; margin:0 0 16px; }
+  .step { background:#fff; border:1px solid #e3e6ec; border-radius:16px; padding:14px 16px; margin:12px 0; }
+  .num { display:inline-flex; width:30px; height:30px; border-radius:50%; background:#2563eb; color:#fff; font-weight:800; align-items:center; justify-content:center; margin-right:8px; }
+  button { font:inherit; font-size:18px; width:100%; margin-top:10px; padding:14px; border:0; border-radius:12px; background:#2563eb; color:#fff; font-weight:800; }
+  #ok { color:#15803d; font-weight:800; margin-top:8px; min-height:24px; }
+  .opt { color:#5b6270; font-size:15px; }
+  code { background:#eef0f3; border-radius:4px; padding:0 4px; font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>서버 새 코드로 바꾸기</h1>
+  <p class="lead">처음 한 번만 하면 돼요. 버스 바로 때 했던 것과 같아요.</p>
+  <div class="step"><span class="num">1</span><b>새 코드 복사</b>
+    <button id="cp">새 코드 복사하기</button><div id="ok"></div></div>
+  <div class="step"><span class="num">2</span><b>dash.cloudflare.com</b> 접속 → <b>Workers &amp; Pages</b> → <code>bus-relay</code></div>
+  <div class="step"><span class="num">3</span><b>Edit code</b> → 안의 글자를 전부 지우고 붙여넣기 → <b>Deploy</b></div>
+  <div class="step"><span class="num">4</span>끝! <a href="./">주소로 복사 페이지</a>로 돌아가서 써 보세요</div>
+  <details class="opt"><summary>선택: 노션처럼 열린 뒤 글이 채워지는 페이지도 가져오려면</summary>
+    <p>Worker의 <b>Variables and Secrets</b>에 <b>Secret</b> 두 개를 더 넣어요 (무료로 하루 10분까지).</p>
+    <p><code>CF_ACCOUNT_ID</code> = Cloudflare 계정 ID<br><code>CF_API_TOKEN</code> = 권한 <b>Browser Run - Edit</b>으로 만든 API 토큰</p>
+  </details>
+</main>
+<script>
+  document.getElementById('cp').onclick = function () {
+    fetch('../../bus/relay/worker.js?v=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+      if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { return t.length; });
+      var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); return t.length;
+    }).then(function (n) { document.getElementById('ok').textContent = '복사됐어요 (' + n + '자)'; })
+      .catch(function () { document.getElementById('ok').textContent = '복사에 실패했어요'; });
+  };
+</script>
+</body>
+</html>

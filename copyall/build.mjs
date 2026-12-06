@@ -16,6 +16,8 @@ fs.writeFileSync(path.join(dir, 'extension/copyall.js'), lib);
 // 북마클릿용 (한 줄, 실행하면 창을 엶)
 const min = (await minify(lib + '\nwindow.__copyall.open();', { compress: true, mangle: true, format: { comments: false, ascii_only: true } })).code;
 fs.writeFileSync(path.join(dir, 'copyall.min.js'), min);
+// 주소로 복사 페이지용 (자동으로 창을 열지 않음)
+fs.writeFileSync(path.join(dir, 'copyall.lib.js'), (await minify(lib, { compress: true, mangle: true, format: { comments: false, ascii_only: true } })).code);
 const href = 'javascript:' + encodeURIComponent('(function(){' + min + '})();void 0');
 const tpl = fs.readFileSync(path.join(dir, 'src/index.tpl.html'), 'utf8');
 // 폰용 짧은 코드: 주소 길이 제한(삼성 인터넷 2048자)이 있어 본체는 이 사이트에서 불러옴

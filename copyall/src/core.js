@@ -233,7 +233,7 @@
     var top = rootDoc.body || rootDoc.documentElement;
     var tree = walkChildren(top.childNodes, { pre: false, bold: false, ital: false, und: false, hidden: false, depth: 0 }, []);
     stats.virtual = virtualMap.size;
-    return { tree: tree, stats: stats, title: rootDoc.title || '', url: location.href };
+    return { tree: tree, stats: stats, title: rootDoc.title || '', url: opts.url || location.href };
   }
 
   /* ---------------- 끝까지 스크롤하며 모으기 ----------------
