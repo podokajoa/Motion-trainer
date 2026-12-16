@@ -423,6 +423,24 @@ function proofDialog(){
     else o.remove();
   };
 }
+function copySheet(btn){
+  var srcs=[].map.call($('#pg').querySelectorAll('img'),function(i){return i.getAttribute('src')});
+  if(!srcs.length){btn.textContent='사진이 없어요';setTimeout(function(){btn.textContent='사진 목록판 복사 (채팅용)'},1500);return}
+  IMGMAP=srcs.slice();
+  var W=200,H=150,cols=5,gap=6,rows=Math.ceil(srcs.length/cols),c=document.createElement('canvas');
+  c.width=cols*W+(cols+1)*gap;c.height=rows*H+(rows+1)*gap;
+  var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  Promise.all(srcs.map(function(u){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=u})})).then(function(ims){
+    ims.forEach(function(im,k){
+      var cx=gap+(k%cols)*(W+gap),cy=gap+Math.floor(k/cols)*(H+gap);
+      if(im){var sc=Math.max(W/im.width,H/im.height),w=im.width*sc,h=im.height*sc;x.save();x.beginPath();x.rect(cx,cy,W,H);x.clip();x.drawImage(im,cx+(W-w)/2,cy+(H-h)/2,w,h);x.restore()}
+      x.fillStyle='rgba(0,0,0,.72)';x.fillRect(cx,cy,46,28);x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textBaseline='middle';x.fillText(String(k+1),cx+8,cy+15);
+    });
+    c.toBlob(function(bl){
+      navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(function(){btn.textContent='복사됨 ✓ 채팅에 붙여넣기';setTimeout(function(){btn.textContent='사진 목록판 복사 (채팅용)'},2500)},function(){btn.textContent='복사 실패'});
+    },'image/png');
+  });
+}
 function copyProof(btn){
   var txt=proofText();
   var done=function(){btn.textContent='복사됨 ✓';setTimeout(function(){btn.textContent='교정 요청용 복사'},1500)};
@@ -447,7 +465,7 @@ function openDrawer(){
    +'<label class="ck"><input type="checkbox" id="s_auto"> 다른 창으로 가면 자동으로 숨기기</label>'
    +'<label>보기 / 쓰기</label><div class="r"><button id="m_read">읽기</button><button id="m_write">쓰기</button></div>'
    +(S.mode==='write'?'<div class="r"><button id="s_img_add">사진 넣기 (여러 장)</button></div><input type="file" id="s_file" accept="image/*" multiple style="display:none">':'')
-   +(S.mode==='write'?'<div class="r" style="margin-top:14px"><button id="s_pf1">교정 요청용 복사</button><button id="s_pf2">고친 글 붙여넣기</button></div>':'')
+   +(S.mode==='write'?'<div class="r" style="margin-top:14px"><button id="s_pf1">교정 요청용 복사</button><button id="s_pf2">고친 글 붙여넣기</button></div><div class="r"><button id="s_sheet">사진 목록판 복사 (채팅용)</button></div>':'')
    +'<div class="r" style="margin-top:8px"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
    +'<p style="font-size:12px;color:#666;margin:12px 0 0"><kbd>F2</kbd> 설정 닫기 · <kbd>Esc</kbd> 업무 화면으로 숨기기</p>';
   $('#s_skin').value=S.skin;$('#s_tab').value=S.tab;$('#s_img').value=S.img;$('#s_title').checked=S.title;$('#s_auto').checked=S.auto;
@@ -462,6 +480,7 @@ function openDrawer(){
   $('#m_read').onclick=function(){S.mode='read';ch();openDrawer()};
   $('#m_write').onclick=function(){S.mode='write';if(!load('dg.draft',null))save('dg.draft',{title:'',html:'<div class="b"><br></div>'});ch();openDrawer()};
   $('#s_copy').onclick=function(){copyDoc(this)};
+  if($('#s_sheet'))$('#s_sheet').onclick=function(){copySheet(this)};
   if($('#s_pf1')){$('#s_pf1').onclick=function(){copyProof(this)};$('#s_pf2').onclick=function(){closeDrawer();proofDialog()}}
   if($('#s_img_add')){$('#s_img_add').onclick=function(){$('#s_file').click()};$('#s_file').onchange=function(){putImages(this.files);closeDrawer()}}
   $('#s_home').onclick=leave;
