@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메모</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,"Malgun Gothic",sans-serif;background:#f4f5f7;color:#16181d;padding:12px}
+h1{font-size:15px;margin:0 0 4px}.sub{font-size:12.5px;color:#5b6270;margin:0 0 10px}
+#list{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+#list span{font-size:12px;border:1px solid #cfd4dc;border-radius:6px;padding:2px 7px;background:#fff;color:#555}
+#list span.done{background:#dcfce7;border-color:#86efac;color:#166534}
+#list span.now{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:700}
+#go{width:100%;border:0;border-radius:10px;background:#2563eb;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:14px;cursor:pointer}
+#go.ok{background:#16a34a}#go:disabled{background:#9aa3b2}
+#msg{font-size:13px;margin:10px 0 0;min-height:36px}.err{color:#b91c1c}
+.r{display:flex;gap:6px;margin-top:8px}.r button{flex:1;border:1px solid #cfd4dc;background:#fff;border-radius:8px;padding:6px;font:inherit;font-size:13px;cursor:pointer}
+</style></head><body>
+<h1>한 조각씩 복사</h1>
+<p class="sub">① 아래 버튼 → ② 네이버 글쓰기 창 클릭 → ③ Ctrl+V → 다시 이 창에서 ① 반복</p>
+<div id="list"></div>
+<button id="go">복사하기</button>
+<div id="msg"></div>
+<div class="r"><button id="back">◀ 이전 조각</button><button id="reload">글 다시 읽기</button></div>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var pieces=[],i=0,done=[];
+function read(){try{pieces=window.opener.__dgPieces()}catch(e){pieces=[]}i=0;done=[];paint()}
+function label(p,n){return p.t=='img'?'사진 '+p.n:'글 '+p.n}
+function paint(){
+  $('#list').innerHTML=pieces.map(function(p,k){return'<span class="'+(k<i?'done':k==i?'now':'')+'">'+(k<i?'✓ ':'')+label(p)+'</span>'}).join('');
+  var b=$('#go');b.className='';
+  if(!pieces.length){b.disabled=true;b.textContent='보낼 내용이 없어요';$('#msg').innerHTML='문서 창에서 글을 쓰거나 가져온 뒤 "글 다시 읽기"를 눌러 주세요.';return}
+  b.disabled=false;
+  if(i>=pieces.length){b.disabled=true;b.textContent='모두 복사했어요 ✓';$('#msg').textContent='';return}
+  b.textContent=label(pieces[i])+' 복사하기 ('+(i+1)+'/'+pieces.length+')';
+}
+function toPng(src){
+  return fetch(src).then(function(r){return r.blob()}).then(function(bl){return createImageBitmap(bl)}).then(function(bm){
+    var c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
+    return new Promise(function(res,rej){c.toBlob(function(b){b?res(b):rej(new Error('변환 실패'))},'image/png')});
+  });
+}
+function copy(){
+  var p=pieces[i];if(!p)return;
+  var b=$('#go'),m=$('#msg');m.className='';
+  var job;
+  if(p.t=='img'){job=toPng(p.src).then(function(png){return navigator.clipboard.write([new ClipboardItem({'image/png':png})])})}
+  else{job=navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([p.html],{type:'text/html'}),'text/plain':new Blob([p.text],{type:'text/plain'})})])}
+  job.then(function(){
+    m.textContent=label(p)+' 복사됨 → 네이버 창을 클릭하고 Ctrl+V';
+    i++;paint();$('#go').classList.add('ok');setTimeout(function(){$('#go').classList.remove('ok')},900);
+  },function(e){m.className='err';m.textContent='복사 실패: '+(p.t=='img'?'이 사진은 가져올 수 없어요. 문서 창에서 사진을 직접 우클릭 → 이미지 복사로 넣어 주세요.':e.message)});
+}
+$('#go').onclick=copy;
+$('#back').onclick=function(){if(i>0){i--;paint()}};
+$('#reload').onclick=read;
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&!$('#go').disabled){e.preventDefault();copy()}});
+read();
+})();
+</script></body></html>

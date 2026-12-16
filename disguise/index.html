@@ -361,6 +361,25 @@ function putImages(files){
   var n=0,out=[];
   list.forEach(function(f,i){var r=new FileReader();r.onload=function(){out[i]='<img src="'+r.result+'">';if(++n==list.length){$('#pg').focus();document.execCommand('insertHTML',false,out.join('<div class="b"><br></div>')+'<div class="b"><br></div>');$('#pg').dispatchEvent(new Event('input'))}};r.readAsDataURL(f)});
 }
+function piecesOf(){
+  var src=S.mode==='write'?load('dg.draft',{html:''}):load('dg.read',{html:''});
+  var root=document.createElement('div');root.innerHTML=src.html;
+  var out=[],buf=document.createElement('div'),ni=0,nt=0;
+  function has(n){return n.nodeType==1&&(n.tagName=='IMG'||n.querySelector('img'))}
+  function flush(){
+    if(buf.textContent.replace(/\s/g,'')){out.push({t:'txt',n:++nt,html:buf.innerHTML,text:buf.innerText||buf.textContent})}
+    buf=document.createElement('div');
+  }
+  function walk(n){
+    if(n.nodeType==1&&n.tagName=='IMG'){flush();out.push({t:'img',n:++ni,src:n.src});return}
+    if(has(n)){[].slice.call(n.childNodes).forEach(walk);return}
+    buf.appendChild(n.cloneNode(true));
+  }
+  [].slice.call(root.childNodes).forEach(walk);flush();
+  var t=(src.title||'').trim();
+  return out;
+}
+window.__dgPieces=piecesOf;
 function openDoc(){
   inDoc=true;panic=false;document.body.classList.add('on');renderDoc();
 }
@@ -380,7 +399,8 @@ function openDrawer(){
    +'<label class="ck"><input type="checkbox" id="s_auto"> 다른 창으로 가면 자동으로 숨기기</label>'
    +'<label>보기 / 쓰기</label><div class="r"><button id="m_read">읽기</button><button id="m_write">쓰기</button></div>'
    +(S.mode==='write'?'<div class="r"><button id="s_img_add">사진 넣기 (여러 장)</button></div><input type="file" id="s_file" accept="image/*" multiple style="display:none">':'')
-   +'<div class="r" style="margin-top:14px"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
+   +'<div class="r" style="margin-top:14px"><button id="s_send">네이버로 한 조각씩 보내기</button></div>'
+   +'<div class="r"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
    +'<p style="font-size:12px;color:#666;margin:12px 0 0"><kbd>F2</kbd> 설정 닫기 · <kbd>Esc</kbd> 업무 화면으로 숨기기</p>';
   $('#s_skin').value=S.skin;$('#s_tab').value=S.tab;$('#s_img').value=S.img;$('#s_title').checked=S.title;$('#s_auto').checked=S.auto;
   var ch=function(){save('dg.set',S);renderDoc();$('#drawer').classList.add('open')};
@@ -395,6 +415,7 @@ function openDrawer(){
   $('#m_write').onclick=function(){S.mode='write';if(!load('dg.draft',null))save('dg.draft',{title:'',html:'<div class="b"><br></div>'});ch();openDrawer()};
   $('#s_copy').onclick=function(){copyDoc(this)};
   if($('#s_img_add')){$('#s_img_add').onclick=function(){$('#s_file').click()};$('#s_file').onchange=function(){putImages(this.files);closeDrawer()}}
+  $('#s_send').onclick=function(){window.open('helper.html','dgHelper','width=360,height=300,left=40,top=60')};
   $('#s_home').onclick=leave;
   d.classList.add('open');
 }
