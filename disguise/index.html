@@ -356,10 +356,77 @@ function renderDoc(){
       putImages(fs)});
   }
 }
+function shrink(f){
+  return createImageBitmap(f).then(function(bm){
+    var m=1600,sc=Math.min(1,m/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',0.88);
+  }).catch(function(){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result)};r.readAsDataURL(f)})});
+}
 function putImages(files){
-  var list=[].slice.call(files).sort(function(a,b){return a.lastModified-b.lastModified&&0});
-  var n=0,out=[];
-  list.forEach(function(f,i){var r=new FileReader();r.onload=function(){out[i]='<div class="b"><img src="'+r.result+'"></div>';if(++n==list.length){$('#pg').focus();document.execCommand('insertHTML',false,out.join('')+'<div class="b"><br></div>');$('#pg').dispatchEvent(new Event('input'))}};r.readAsDataURL(f)});
+  var list=[].slice.call(files);
+  Promise.all(list.map(shrink)).then(function(urls){
+    $('#pg').focus();
+    document.execCommand('insertHTML',false,urls.map(function(u){return'<div class="b"><img src="'+u+'"></div>'}).join('')+'<div class="b"><br></div>');
+    $('#pg').dispatchEvent(new Event('input'));
+  });
+}
+/* ---------- 클로드와 글 주고받기: 사진은 [사진n] 표시로 ---------- */
+var IMGMAP=[];
+function proofText(){
+  var pg=$('#pg').cloneNode(true),t=pg.querySelector('#dt'),title=t?t.innerText.trim():'';if(t)t.remove();
+  var box=document.createElement('div');box.innerHTML=exportHTML(pg);
+  IMGMAP=[];var lines=[];
+  [].forEach.call(box.children,function(p){
+    var im=p.querySelector('img');
+    if(im){IMGMAP.push(im.getAttribute('src'));lines.push('[사진'+IMGMAP.length+']')}
+    else lines.push((p.textContent||'').replace(/\u00a0/g,' ').trim());
+  });
+  return '제목: '+title+'\n\n'+lines.join('\n');
+}
+function applyProof(text){
+  var imgs=IMGMAP.length?IMGMAP.slice():[].map.call($('#pg').querySelectorAll('img'),function(i){return i.getAttribute('src')});
+  var lines=text.replace(/\r/g,'').split('\n'),title=null,used={},html=[];
+  if(/^\s*제목\s*[:：]/.test(lines[0])){title=lines[0].replace(/^\s*제목\s*[:：]\s*/,'');lines.shift();if(lines.length&&!lines[0].trim())lines.shift()}
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  lines.forEach(function(ln){
+    if(!ln.trim()){html.push('<div class="b"><br></div>');return}
+    var parts=ln.split(/(\[사진\d+\])/),txt='';
+    parts.forEach(function(x){
+      var m=x.match(/^\[사진(\d+)\]$/);
+      if(m&&imgs[m[1]-1]){if(txt.trim())html.push('<div class="b">'+esc(txt)+'</div>');txt='';used[m[1]-1]=1;html.push('<div class="b"><img src="'+imgs[m[1]-1]+'"></div>')}
+      else txt+=x;
+    });
+    if(txt.trim())html.push('<div class="b">'+esc(txt)+'</div>');
+  });
+  var left=[];imgs.forEach(function(u,i){if(!used[i]){left.push(i+1);html.push('<div class="b"><img src="'+u+'"></div>')}});
+  var d=load('dg.draft',{title:'',html:''});
+  save('dg.draft',{title:title===null?d.title:title,html:html.join('')});
+  IMGMAP=[];renderDoc();
+  return left;
+}
+function proofDialog(){
+  var o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div style="background:#fff;color:#16181d;border-radius:12px;padding:16px;width:min(560px,100%);font:14px/1.5 system-ui,\'Malgun Gothic\',sans-serif">'
+   +'<b>고친 글 붙여넣기</b><p style="margin:4px 0 8px;color:#555;font-size:13px">클로드가 고쳐 준 글을 통째로 붙여넣으세요. [사진1] 같은 표시 자리에 사진이 다시 들어가요.</p>'
+   +'<textarea id="pf_t" style="width:100%;height:240px;box-sizing:border-box;border:1px solid #c5c9d1;border-radius:8px;padding:8px;font:inherit"></textarea>'
+   +'<div id="pf_m" style="font-size:13px;color:#b45309;min-height:20px;margin-top:4px"></div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button id="pf_c" style="padding:8px 14px;border:1px solid #c5c9d1;background:#fff;border-radius:8px">취소</button><button id="pf_a" style="padding:8px 14px;border:0;background:#2563eb;color:#fff;border-radius:8px;font-weight:700">적용</button></div></div>';
+  document.body.appendChild(o);
+  o.querySelector('#pf_t').focus();
+  o.querySelector('#pf_c').onclick=function(){o.remove()};
+  o.querySelector('#pf_a').onclick=function(){
+    var v=o.querySelector('#pf_t').value;if(!v.trim())return;
+    var left=applyProof(v);
+    if(left.length){o.querySelector('#pf_m').textContent='글에 표시가 없던 사진 '+left.map(function(n){return'[사진'+n+']'}).join(', ')+'은 맨 아래에 붙였어요.';o.querySelector('#pf_a').style.display='none';o.querySelector('#pf_c').textContent='닫기'}
+    else o.remove();
+  };
+}
+function copyProof(btn){
+  var txt=proofText();
+  var done=function(){btn.textContent='복사됨 ✓';setTimeout(function(){btn.textContent='교정 요청용 복사'},1500)};
+  navigator.clipboard.writeText(txt).then(done,function(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()});
 }
 function openDoc(){
   inDoc=true;panic=false;document.body.classList.add('on');renderDoc();
@@ -380,7 +447,8 @@ function openDrawer(){
    +'<label class="ck"><input type="checkbox" id="s_auto"> 다른 창으로 가면 자동으로 숨기기</label>'
    +'<label>보기 / 쓰기</label><div class="r"><button id="m_read">읽기</button><button id="m_write">쓰기</button></div>'
    +(S.mode==='write'?'<div class="r"><button id="s_img_add">사진 넣기 (여러 장)</button></div><input type="file" id="s_file" accept="image/*" multiple style="display:none">':'')
-   +'<div class="r" style="margin-top:14px"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
+   +(S.mode==='write'?'<div class="r" style="margin-top:14px"><button id="s_pf1">교정 요청용 복사</button><button id="s_pf2">고친 글 붙여넣기</button></div>':'')
+   +'<div class="r" style="margin-top:8px"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
    +'<p style="font-size:12px;color:#666;margin:12px 0 0"><kbd>F2</kbd> 설정 닫기 · <kbd>Esc</kbd> 업무 화면으로 숨기기</p>';
   $('#s_skin').value=S.skin;$('#s_tab').value=S.tab;$('#s_img').value=S.img;$('#s_title').checked=S.title;$('#s_auto').checked=S.auto;
   var ch=function(){save('dg.set',S);renderDoc();$('#drawer').classList.add('open')};
@@ -394,6 +462,7 @@ function openDrawer(){
   $('#m_read').onclick=function(){S.mode='read';ch();openDrawer()};
   $('#m_write').onclick=function(){S.mode='write';if(!load('dg.draft',null))save('dg.draft',{title:'',html:'<div class="b"><br></div>'});ch();openDrawer()};
   $('#s_copy').onclick=function(){copyDoc(this)};
+  if($('#s_pf1')){$('#s_pf1').onclick=function(){copyProof(this)};$('#s_pf2').onclick=function(){closeDrawer();proofDialog()}}
   if($('#s_img_add')){$('#s_img_add').onclick=function(){$('#s_file').click()};$('#s_file').onchange=function(){putImages(this.files);closeDrawer()}}
   $('#s_home').onclick=leave;
   d.classList.add('open');
