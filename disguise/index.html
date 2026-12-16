@@ -359,7 +359,7 @@ function renderDoc(){
 function putImages(files){
   var list=[].slice.call(files).sort(function(a,b){return a.lastModified-b.lastModified&&0});
   var n=0,out=[];
-  list.forEach(function(f,i){var r=new FileReader();r.onload=function(){out[i]='<img src="'+r.result+'">';if(++n==list.length){$('#pg').focus();document.execCommand('insertHTML',false,out.join('<div class="b"><br></div>')+'<div class="b"><br></div>');$('#pg').dispatchEvent(new Event('input'))}};r.readAsDataURL(f)});
+  list.forEach(function(f,i){var r=new FileReader();r.onload=function(){out[i]='<div class="b"><img src="'+r.result+'"></div>';if(++n==list.length){$('#pg').focus();document.execCommand('insertHTML',false,out.join('')+'<div class="b"><br></div>');$('#pg').dispatchEvent(new Event('input'))}};r.readAsDataURL(f)});
 }
 function openDoc(){
   inDoc=true;panic=false;document.body.classList.add('on');renderDoc();
@@ -398,9 +398,35 @@ function openDrawer(){
   $('#s_home').onclick=leave;
   d.classList.add('open');
 }
+/* 네이버 등에 붙일 때 배치가 깨지지 않게: 사진은 가운데 정렬 한 줄, 글은 문단으로 */
+function exportHTML(root){
+  var out=[],run=null;
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function endRun(){if(run!==null){out.push('<p>'+(run.replace(/<br>|\s|&nbsp;/g,'')?run:'<br>')+'</p>');run=null}}
+  function inline(n){
+    if(n.nodeType==3)return esc(n.nodeValue);
+    if(n.nodeType!=1)return'';
+    var t=n.tagName;if(t=='BR')return'<br>';
+    var inner=[].map.call(n.childNodes,inline).join('');
+    if(t=='B'||t=='STRONG')return'<b>'+inner+'</b>';
+    if(t=='I'||t=='EM')return'<i>'+inner+'</i>';
+    if(t=='U')return'<u>'+inner+'</u>';
+    return inner;
+  }
+  function hasImg(n){return n.nodeType==1&&(n.tagName=='IMG'||!!n.querySelector('img'))}
+  function walk(n){
+    if(n.nodeType==1&&n.tagName=='IMG'){endRun();out.push('<p style="text-align:center"><img src="'+n.getAttribute('src').replace(/"/g,'&quot;')+'" style="max-width:100%"></p>');return}
+    if(n.nodeType==1&&hasImg(n)&&!/^(TABLE|UL|OL)$/.test(n.tagName)){endRun();[].slice.call(n.childNodes).forEach(walk);endRun();return}
+    if(n.nodeType==1&&/^(DIV|P|H3|BLOCKQUOTE|LI)$/.test(n.tagName)){endRun();run=inline(n);endRun();return}
+    if(n.nodeType==1&&/^(TABLE|UL|OL)$/.test(n.tagName)){endRun();out.push(n.outerHTML);return}
+    if(run===null)run='';run+=inline(n);
+  }
+  [].slice.call(root.childNodes).forEach(walk);endRun();
+  return out.join('');
+}
 function copyDoc(btn){
   var pg=$('#pg').cloneNode(true);var t=pg.querySelector('#dt');var title=t?t.innerText:'';if(t)t.remove();
-  var html=pg.innerHTML,txt=pg.innerText;
+  var html=exportHTML(pg),txt=pg.innerText;
   var ok=function(){btn.textContent='복사됨 ✓';setTimeout(function(){btn.textContent='글 복사'},1500)};
   try{navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]).then(ok,function(){fb()})}catch(e){fb()}
   function fb(){var r=document.createRange();r.selectNodeContents($('#pg'));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();ok()}
