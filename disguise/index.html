@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>문서 모드</title>
+<link id="fav" rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#16181d;background:#f6f7f9}
+button{font:inherit;cursor:pointer}
+kbd{background:#eef0f3;border:1px solid #d5d9e0;border-radius:5px;padding:0 5px;font-size:13px}
+/* ---------- 시작 화면 ---------- */
+#start{max-width:660px;margin:0 auto;padding:22px 16px 60px}
+#start h1{font-size:27px;margin:4px 0 2px;letter-spacing:-.5px}
+.lead{color:#5b6270;margin:0 0 16px}
+.card{background:#fff;border:1px solid #e3e6ec;border-radius:14px;padding:14px 16px;margin:12px 0}
+.card h2{font-size:17px;margin:0 0 6px}
+.card ol{margin:0;padding-left:20px}.card li{margin:4px 0}
+.bm{display:inline-block;background:#2563eb;color:#fff;font-weight:800;text-decoration:none;padding:9px 16px;border-radius:10px;cursor:grab}
+.skins{display:flex;gap:8px;flex-wrap:wrap}
+.skins button{flex:1;min-width:130px;border:2px solid #d5d9e0;background:#fff;border-radius:12px;padding:10px 8px;text-align:center}
+.skins button.on{border-color:#2563eb;background:#eff4ff;font-weight:700}
+.skins small{display:block;color:#5b6270;font-weight:400;font-size:12.5px}
+#paste{border:2px dashed #b9c0cc;border-radius:12px;min-height:70px;padding:10px;background:#fcfcfd;color:#5b6270}
+#paste:focus{outline:none;border-color:#2563eb;background:#fff;color:#16181d}
+.btn{border:1px solid #cfd4dc;background:#fff;border-radius:10px;padding:8px 14px}
+.btn.pri{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+.note{font-size:13px;color:#5b6270}
+/* ---------- 위장 화면 공통 ---------- */
+#doc{position:fixed;inset:0;display:none;flex-direction:column;background:#fff;color:#000}
+body.on #doc{display:flex}body.on #start{display:none}
+.scroll{flex:1;overflow:auto;position:relative}
+.page .b{min-height:1.4em}
+.page img{display:block;margin:8px auto;height:auto}
+body.img-small .page img{max-width:38%}
+body.img-big .page img{max-width:100%}
+body.img-hide .page img{display:none}
+.page table{border-collapse:collapse;margin:8px 0}.page td,.page th{border:1px solid #888;padding:3px 8px}
+.page h3{margin:10px 0 4px}
+.page blockquote{margin:6px 0 6px 18px;padding-left:10px;border-left:3px solid #bbb}
+.page [contenteditable]:focus,.page:focus{outline:none}
+.status i{font-style:normal;opacity:.9}
+.dtitle{font-weight:700;text-align:center;margin:0 0 18px}
+body.notitle .dtitle{display:none}
+.dtitle[contenteditable]{min-height:1.4em}.dtitle[contenteditable]:empty::before{content:attr(data-ph);color:#b5b5b5;font-weight:400}
+/* Word */
+.sk-word .tbar{background:#2b579a;color:#fff;font-size:12.5px;padding:5px 12px;display:flex;gap:18px;align-items:center}
+.sk-word .tbar b{font-weight:600;flex:1;text-align:center;padding-right:60px}
+.sk-word .menu{background:#2b579a;color:#fff;display:flex;font-size:13px;padding:0 6px}
+.sk-word .menu span{padding:6px 12px}.sk-word .menu .a{background:#f3f3f3;color:#2b579a;font-weight:600}
+.sk-word .ribbon{background:#f3f3f3;border-bottom:1px solid #d5d5d5;display:flex;gap:2px;padding:8px 10px;font-size:11.5px;color:#444;min-height:78px;overflow:hidden}
+.sk-word .grp{padding:0 12px;border-right:1px solid #ddd;display:flex;flex-direction:column;justify-content:space-between;white-space:nowrap}
+.sk-word .grp .row{display:flex;gap:4px;align-items:center}
+.sk-word .grp .lb{text-align:center;color:#777;font-size:11px}
+.sk-word .grp .bx{border:1px solid #cfcfcf;background:#fff;padding:2px 8px;border-radius:2px}
+.sk-word .scroll{background:#e6e6e6;padding:20px 12px}
+.sk-word .page{background:#fff;width:794px;max-width:100%;min-height:1050px;margin:0 auto;padding:88px 92px;box-shadow:0 1px 4px rgba(0,0,0,.35);font:14px/1.7 "Malgun Gothic","Nanum Gothic",sans-serif}
+.sk-word .dtitle{font-size:22px}
+.sk-word .status{background:#2b579a;color:#fff;font-size:12px;padding:3px 12px;display:flex;gap:20px}
+/* 한글 */
+.sk-hwp .tbar{background:#e8ecf2;color:#222;font-size:12.5px;padding:5px 12px;border-bottom:1px solid #c9d0db}
+.sk-hwp .menu{background:#f4f6f9;color:#222;display:flex;font-size:13px;padding:0 6px;border-bottom:1px solid #d5dbe4}
+.sk-hwp .menu span{padding:5px 11px}.sk-hwp .menu .a{border-bottom:2px solid #1f5fbf;color:#1f5fbf;font-weight:600}
+.sk-hwp .ribbon{background:#f4f6f9;border-bottom:1px solid #c9d0db;display:flex;gap:6px;padding:6px 10px;font-size:12px;color:#333;align-items:center;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.sk-hwp .ribbon .bx{border:1px solid #c5ccd8;background:#fff;padding:2px 9px;border-radius:2px}
+.sk-hwp .scroll{background:#cdd3dc;padding:22px 12px}
+.sk-hwp .page{background:#fff;width:760px;max-width:100%;min-height:1020px;margin:0 auto;padding:80px 84px;box-shadow:0 1px 5px rgba(0,0,0,.4);font:15px/1.85 "Batang","바탕","HCR Batang",serif}
+.sk-hwp .dtitle{font-size:24px;font-family:"Gulim","굴림",sans-serif}
+.sk-hwp .status{background:#e8ecf2;color:#333;font-size:12px;padding:3px 12px;display:flex;gap:20px;border-top:1px solid #c9d0db}
+/* 뉴스 */
+.sk-news{background:#fff}
+.sk-news .top{border-bottom:1px solid #e1e1e1;padding:10px 20px;display:flex;align-items:baseline;gap:24px}
+.sk-news .brand{font-size:24px;font-weight:900;color:#0b3d91;letter-spacing:-1px}
+.sk-news .top span{font-size:12px;color:#888}
+.sk-news .nav{border-bottom:2px solid #0b3d91;display:flex;gap:22px;padding:8px 20px;font-size:15px;font-weight:700}
+.sk-news .nav .a{color:#0b3d91}
+.sk-news .wrap{max-width:1040px;margin:0 auto;display:flex;gap:36px;padding:26px 20px 60px}
+.sk-news .main{flex:1;min-width:0;max-width:700px}
+.sk-news .cat{color:#0b3d91;font-size:13px;font-weight:700}
+.sk-news h1.dtitle{font-size:30px;line-height:1.35;text-align:left;margin:4px 0 10px;letter-spacing:-.8px}
+.sk-news .by{font-size:13px;color:#777;padding-bottom:12px;border-bottom:1px solid #e1e1e1;margin-bottom:20px}
+.sk-news .page{font:17px/1.85 "Malgun Gothic","Noto Sans KR",sans-serif;color:#222;min-height:300px}
+.sk-news .side{width:260px;flex:none;font-size:14px}
+.sk-news .side h4{margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid #222}
+.sk-news .side div{padding:8px 0;border-bottom:1px solid #eee;line-height:1.4}
+.sk-news .side b{color:#0b3d91;margin-right:6px}
+.sk-news .scroll{background:#fff}
+.sk-news .status{display:none}
+@media(max-width:820px){.sk-news .side{display:none}.sk-word .page,.sk-hwp .page{padding:40px 24px}}
+/* 설정 서랍 */
+#drawer{position:fixed;right:0;top:0;bottom:0;width:290px;background:#f1f2f5;border-left:1px solid #c8ccd4;padding:14px;overflow:auto;display:none;z-index:50;font-size:14px;color:#16181d;box-shadow:-4px 0 14px rgba(0,0,0,.15)}
+#drawer.open{display:block}
+#drawer h3{margin:0 0 8px;font-size:15px}
+#drawer label{display:block;margin:10px 0 3px;font-size:12.5px;color:#555}
+#drawer select,#drawer input[type=text]{width:100%;padding:6px;border:1px solid #c5c9d1;border-radius:6px;font:inherit}
+#drawer .r{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#drawer .r button{flex:1;border:1px solid #c5c9d1;background:#fff;border-radius:6px;padding:6px 4px;white-space:nowrap}
+#drawer .ck{display:flex;gap:6px;align-items:center;margin:8px 0;font-size:13.5px;color:#16181d}
+#gear{position:fixed;right:4px;bottom:3px;z-index:40;background:none;border:0;color:inherit;opacity:.35;font-size:14px;padding:2px 6px}
+#gear:hover{opacity:1}
+</style>
+</head>
+<body class="img-small">
+<main id="start">
+  <h1>문서 모드</h1>
+  <p class="lead">블로그·카페 글을 <b>워드 문서, 한글 문서, 뉴스 기사</b>처럼 바꿔서 읽어요. 글 내용은 그대로 보이고 모양만 바뀌어요.</p>
+
+  <div class="card">
+    <h2>1. 어떤 모양으로 볼까요?</h2>
+    <div class="skins" id="skinPick">
+      <button data-s="word">워드 문서<small>파란 메뉴 + 흰 종이</small></button>
+      <button data-s="hwp">한글 문서<small>회색 메뉴 + 바탕체</small></button>
+      <button data-s="news">뉴스 기사<small>기사 제목 + 본문</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. 글 가져오기 — 북마크 버튼 (PC, 설치 없음)</h2>
+    <ol>
+      <li>북마크바를 켜요: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></li>
+      <li>아래 파란 버튼을 <b>북마크바로 끌어다 놓아요</b><br>
+        <a class="bm" id="bm" href="#" onclick="alert('이 버튼은 누르는 게 아니라 북마크바로 끌어다 놓는 거예요.');return false;">문서로 보기</a></li>
+      <li>블로그 글을 연 상태에서 북마크 <b>문서로 보기</b>를 누르면 새 탭에 문서 모양으로 열려요. 글 일부만 드래그해 두고 누르면 그 부분만 가져와요.</li>
+    </ol>
+    <p class="note">팝업 차단이 뜨면 "허용"을 눌러 주세요. 글은 이 브라우저 안에서만 쓰이고 어디로도 전송되지 않아요.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. 또는 — 복사해서 붙여넣기</h2>
+    <p class="note" style="margin:0 0 8px">블로그에서 <kbd>Ctrl</kbd>+<kbd>A</kbd> → <kbd>Ctrl</kbd>+<kbd>C</kbd> 하고, 아래 칸을 누른 뒤 <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+    <div id="paste" contenteditable="true" data-ph="여기를 누르고 붙여넣기">여기를 누르고 붙여넣기</div>
+  </div>
+
+  <div class="card">
+    <h2>4. 블로그 글 쓰기</h2>
+    <p class="note" style="margin:0 0 8px">문서 모양 안에서 글을 쓰고, 다 쓰면 복사해서 블로그 편집기에 붙여넣어요. 쓰던 글은 자동 저장돼요.</p>
+    <button class="btn pri" id="goWrite">새 글 쓰기</button>
+    <button class="btn" id="goDraft" style="display:none">쓰던 글 이어서</button>
+    <button class="btn" id="goRead" style="display:none">읽던 글 이어서</button>
+  </div>
+
+  <div class="card">
+    <h2>보는 중에 쓰는 키</h2>
+    <p style="margin:0"><kbd>Esc</kbd> 누르면 글이 사라지고 진짜 업무 문서처럼 보여요. 한 번 더 누르면 돌아와요.<br><kbd>F2</kbd> 설정(모양 바꾸기, 탭 제목, 글자 크기, 사진 숨기기)</p>
+  </div>
+</main>
+
+<div id="doc"></div>
+<div id="drawer"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var DEF={skin:'word',tab:'',fs:0,img:'small',title:true,auto:false,mode:'read'};
+var S=load('dg.set',DEF);for(var k in DEF)if(S[k]===undefined)S[k]=DEF[k];
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v||JSON.parse(JSON.stringify(d))}catch(e){return JSON.parse(JSON.stringify(d))}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var panic=false,inDoc=false;
+
+/* ---------- 북마클릿 (블로그 페이지에서 실행되는 코드) ---------- */
+function bm(U){
+  try{
+    var docs=[document];
+    (function f(d){[].forEach.call(d.querySelectorAll('iframe'),function(i){try{var x=i.contentDocument;if(x&&x.body){docs.push(x);f(x)}}catch(e){}})})(document);
+    var esc=function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+    var SKIP=/^(SCRIPT|STYLE|NOSCRIPT|IFRAME|BUTTON|SVG|FORM|INPUT|VIDEO|AUDIO|SELECT|TEXTAREA|NAV|FOOTER|ASIDE)$/;
+    var LIST=/^(UL|OL|LI|BLOCKQUOTE|TABLE|TBODY|THEAD|TR|TD|TH)$/;
+    var BLK=/^(P|DIV|SECTION|ARTICLE|FIGURE|FIGCAPTION|PRE|H[1-6])$/;
+    function ser(n){
+      if(n.nodeType==3)return esc(n.nodeValue.replace(/​/g,''));
+      if(n.nodeType!=1)return'';
+      var t=n.tagName;if(SKIP.test(t))return'';
+      var w=n.ownerDocument.defaultView,cs=w&&w.getComputedStyle(n);
+      if(cs&&(cs.display=='none'||cs.visibility=='hidden'))return'';
+      if(t=='IMG'){var s=n.getAttribute('data-lazy-src')||n.getAttribute('data-src')||n.currentSrc||n.src||'';
+        if(!s||/^data:/.test(s)&&s.length<300)return'';
+        if(n.naturalWidth&&n.naturalWidth<60)return'';
+        try{s=new URL(s,n.ownerDocument.baseURI).href}catch(e){}
+        return'<img src="'+s.replace(/"/g,'%22')+'">'}
+      if(t=='BR')return'<br>';
+      var inner=[].map.call(n.childNodes,ser).join('');
+      if(t=='B'||t=='STRONG')return inner.trim()?'<b>'+inner+'</b>':inner;
+      if(t=='I'||t=='EM')return inner.trim()?'<i>'+inner+'</i>':inner;
+      if(LIST.test(t)){var l=t.toLowerCase();return'<'+l+'>'+inner+'</'+l+'>'}
+      if(/^H[1-6]$/.test(t))return inner.trim()?'<h3>'+inner+'</h3>':'';
+      if(t=='P'){return inner.replace(/<br>|\s/g,'')||/<img/.test(inner)?'<div class="b">'+inner+'</div>':'<div class="b"><br></div>'}
+      if(BLK.test(t))return inner.replace(/<[^>]*>|\s/g,'')||/<img/.test(inner)?'<div class="b">'+inner+'</div>':'';
+      return inner;
+    }
+    var root=null,html='';
+    docs.forEach(function(d){
+      if(root)return;
+      var sel=d.defaultView.getSelection&&d.defaultView.getSelection();
+      if(sel&&sel.rangeCount&&String(sel).trim().length>30){var fr=sel.getRangeAt(0).cloneContents();var box=d.createElement('div');box.appendChild(fr);root=box}
+    });
+    if(!root){
+      var SEL=['.se-main-container','#postViewArea','.post_ct','#post-view','.tt_article_useless_p_margin','.article_view','#articleBodyContents','#article-view-content-div','.entry-content','.post-content','.article-body','.view_content','article','main'];
+      outer:for(var i=0;i<SEL.length;i++)for(var j=0;j<docs.length;j++){
+        var els=docs[j].querySelectorAll(SEL[i]);
+        for(var k=0;k<els.length;k++)if((els[k].innerText||'').trim().length>150){root=els[k];break outer}
+      }
+    }
+    if(!root){
+      var best=0;
+      docs.forEach(function(d){[].forEach.call(d.querySelectorAll('div,section,td'),function(e){
+        var ps=0;[].forEach.call(e.children,function(c){if(/^(P|DIV|SPAN)$/.test(c.tagName)&&(c.innerText||'').trim().length>20)ps++});
+        var sc=ps*10+Math.min((e.innerText||'').length,3000)/50-e.querySelectorAll('a').length;
+        if(ps>=2&&sc>best){best=sc;root=e}})});
+    }
+    if(!root){alert('글 본문을 찾지 못했어요. 글을 드래그해서 선택한 뒤 다시 눌러 보세요.');return}
+    html=ser(root);
+    var title='';
+    docs.forEach(function(d){if(title)return;var e=d.querySelector('.se-title-text,.pcol1 .htitle,h1.title,.post_title,.tit_view,h1');if(e&&(e.innerText||'').trim())title=e.innerText.trim()});
+    if(!title){var m=document.querySelector('meta[property="og:title"]');title=(m&&m.content)||document.title||''}
+    title=title.replace(/\s*[:|\-–]\s*(네이버\s*블로그|Naver Blog|티스토리|Tistory).*$/i,'').trim();
+    var w=window.open(U,'_blank');
+    if(!w){alert('팝업이 막혔어요. 주소창 오른쪽의 팝업 차단 표시를 눌러 허용한 뒤 다시 눌러 주세요.');return}
+    var origin=new URL(U).origin,data={dgPayload:1,title:title,html:html};
+    var h=function(e){if(e.source===w&&e.data&&e.data.dgReady){w.postMessage(data,origin);window.removeEventListener('message',h)}};
+    window.addEventListener('message',h);
+  }catch(err){alert('가져오지 못했어요: '+err.message)}
+}
+(function(){
+  var u=location.origin+location.pathname;
+  $('#bm').href='javascript:('+encodeURIComponent(bm.toString())+')('+encodeURIComponent(JSON.stringify(u))+');void 0';
+})();
+
+/* ---------- 받은 글 정리(허용 태그만) ---------- */
+function clean(html){
+  var d=new DOMParser().parseFromString('<body>'+html,'text/html');
+  var OK={DIV:1,BR:1,B:1,I:1,U:1,UL:1,OL:1,LI:1,BLOCKQUOTE:1,TABLE:1,TBODY:1,THEAD:1,TR:1,TD:1,TH:1,IMG:1,H3:1};
+  function w(n){
+    if(n.nodeType==3)return document.createTextNode(n.nodeValue);
+    if(n.nodeType!=1)return document.createDocumentFragment();
+    var t=n.tagName,f=document.createDocumentFragment();
+    if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META|NOSCRIPT|SVG)$/.test(t))return f;
+    var kids=function(to){[].forEach.call(n.childNodes,function(c){to.appendChild(w(c))});return to};
+    if(t=='STRONG')t='B';if(t=='EM')t='I';if(/^H[1-6]$/.test(t))t='H3';
+    if(t=='P'){t='DIV'}
+    if(!OK[t])return kids(f);
+    var e=document.createElement(t);
+    if(t=='IMG'){var s=n.getAttribute('src')||'';if(!/^(https?:|data:image\/)/i.test(s))return f;e.setAttribute('src',s);e.setAttribute('referrerpolicy','no-referrer');return e}
+    if(t=='DIV'&&n.className=='b')e.className='b';
+    if(t=='DIV'&&!e.className)e.className='b';
+    if(t=='TD'||t=='TH'){if(n.colSpan>1)e.colSpan=n.colSpan}
+    return kids(e);
+  }
+  var out=document.createElement('div');
+  [].forEach.call(d.body.childNodes,function(c){out.appendChild(w(c))});
+  return out.innerHTML;
+}
+function textOf(html){var d=document.createElement('div');d.innerHTML=html;return d.textContent}
+
+/* ---------- 시작 화면 ---------- */
+function paintStart(){
+  [].forEach.call(document.querySelectorAll('#skinPick button'),function(b){b.classList.toggle('on',b.dataset.s===S.skin)});
+  var r=load('dg.read',null),dr=load('dg.draft',null);
+  $('#goRead').style.display=r&&r.html?'':'none';
+  $('#goDraft').style.display=dr&&(dr.html||dr.title)?'':'none';
+}
+$('#skinPick').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.skin=b.dataset.s;save('dg.set',S);paintStart()});
+$('#paste').addEventListener('focus',function(){if($('#paste').textContent==='여기를 누르고 붙여넣기')$('#paste').textContent=''});
+$('#paste').addEventListener('paste',function(e){
+  e.preventDefault();
+  var h=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain');
+  var html=h?clean(h):t.split(/\n/).map(function(l){return'<div class="b">'+(l.trim()?l.replace(/&/g,'&amp;').replace(/</g,'&lt;'):'<br>')+'</div>'}).join('');
+  var first=textOf(html).trim().split(/\n/)[0]||'';
+  save('dg.read',{title:'',html:html});S.mode='read';save('dg.set',S);openDoc();
+});
+$('#goWrite').onclick=function(){save('dg.draft',{title:'',html:'<div class="b"><br></div>'});S.mode='write';save('dg.set',S);openDoc()};
+$('#goDraft').onclick=function(){S.mode='write';save('dg.set',S);openDoc()};
+$('#goRead').onclick=function(){S.mode='read';save('dg.set',S);openDoc()};
+$('#paste').addEventListener('blur',function(){if(!$('#paste').textContent.trim())$('#paste').textContent='여기를 누르고 붙여넣기'});
+
+/* ---------- 위장 화면 ---------- */
+var DEFTAB={word:'업무보고(안)_최종.docx - Word',hwp:'업무보고(안).hwp - 한글',news:'사회 | 데일리뉴스'};
+var FAV={word:['#2b579a','W'],hwp:['#1f5fbf','한'],news:['#0b3d91','N']};
+function setFav(sk){
+  var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
+  x.fillStyle=FAV[sk][0];x.beginPath();x.roundRect?x.roundRect(4,4,56,56,10):x.rect(4,4,56,56);x.fill();
+  x.fillStyle='#fff';x.font='bold 38px "Malgun Gothic",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FAV[sk][1],32,34);
+  $('#fav').href=c.toDataURL('image/png');
+}
+var PANIC='<div class="b"><b>1. 추진 배경</b></div><div class="b">2025년도 하반기 부서별 운영 현황을 점검하고, 상반기 대비 미진한 과제에 대한 보완 방안을 마련하고자 함.</div><div class="b"><br></div><div class="b"><b>2. 주요 검토 사항</b></div><div class="b">가. 예산 집행 현황: 배정액 대비 집행률 71.3%로 전 분기 대비 4.2%p 상승하였으며, 잔여 예산은 하반기 사업 일정에 맞추어 순차 집행 예정.</div><div class="b">나. 인력 운용: 신규 인원 교육을 10월 중 완료하고 부서 간 업무 분장을 재조정하여 중복 업무를 최소화함.</div><div class="b">다. 외부 협력: 협력사별 계약 갱신 일정을 정리하고 단가 조정 필요 항목을 별도 표로 첨부함.</div><div class="b"><br></div><table><tr><th>구분</th><th>계획</th><th>실적</th><th>달성률</th><th>비고</th></tr><tr><td>1분기</td><td>1,200</td><td>1,140</td><td>95.0%</td><td>-</td></tr><tr><td>2분기</td><td>1,350</td><td>1,286</td><td>95.3%</td><td>일정 조정</td></tr><tr><td>3분기</td><td>1,400</td><td>1,318</td><td>94.1%</td><td>보완 중</td></tr><tr><td>4분기</td><td>1,500</td><td>-</td><td>-</td><td>예정</td></tr></table><div class="b"><br></div><div class="b"><b>3. 향후 계획</b></div><div class="b">검토 의견을 취합하여 다음 주 부서장 회의에서 최종 확정하고, 확정안은 전 부서에 공유 후 이행 상황을 월 단위로 점검함.</div><div class="b"><br></div><div class="b">붙임: 부서별 집행 내역 1부. 끝.</div>';
+var PANIC_T='2025년 하반기 운영 현황 검토(안)';
+var NEWS_SIDE=['기준금리 동결 전망…시장 "관망세" 지속','수도권 아파트 거래량 석 달 연속 증가','내년도 예산안 국회 상임위 심사 착수','겨울철 한파 대비 안전 점검 강화','국내 기업 3분기 영업이익 소폭 개선'];
+function stat(){
+  var el=$('#doc .st');if(!el)return;
+  var n=textOf($('#doc .page').innerHTML).replace(/\s/g,'').length;
+  el.innerHTML=S.skin=='word'?'<span>1 / 1 페이지</span><span>'+n+'개 단어</span><span>한국어</span><span style="margin-left:auto">100%</span>':'<span>1/1쪽</span><span>1단</span><span>'+n+'자</span><span>삽입</span><span style="margin-left:auto">100%</span>';
+}
+function cur(){return S.mode==='write'?load('dg.draft',{title:'',html:''}):load('dg.read',{title:'',html:''})}
+function renderDoc(){
+  var d=cur(),sk=S.skin,doc=$('#doc');
+  var title=panic?PANIC_T:(d.title||''),html=panic?PANIC:d.html;
+  var edit=S.mode==='write'&&!panic;
+  doc.className='sk-'+sk;
+  var now=new Date(),ds=now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0');
+  var T='<div class="dtitle" id="dt"'+(edit?' contenteditable="true" data-ph="제목"':'')+'>'+(title.replace(/</g,'&lt;'))+'</div>';
+  var P='<div class="page" id="pg"'+(edit?' contenteditable="true"':'')+'>'+html+'</div>';
+  var h='';
+  if(sk=='word'){
+    h='<div class="tbar"><span>▣ 저장 &nbsp;↶ ↷</span><b>'+(S.tab||DEFTAB.word).replace(/ - Word$/,'')+' - Word</b></div>'
+     +'<div class="menu"><span>파일</span><span class="a">홈</span><span>삽입</span><span>그리기</span><span>디자인</span><span>레이아웃</span><span>참조</span><span>검토</span><span>보기</span></div>'
+     +'<div class="ribbon"><div class="grp"><div class="row"><span class="bx">붙여넣기</span></div><div class="lb">클립보드</div></div>'
+     +'<div class="grp"><div class="row"><span class="bx">맑은 고딕 ▾</span><span class="bx">10.5 ▾</span></div><div class="row"><b>가</b> <i>가</i> <u>가</u> <span>가↓ 가↑</span></div><div class="lb">글꼴</div></div>'
+     +'<div class="grp"><div class="row"><span class="bx">≡</span><span class="bx">≡</span><span class="bx">≡</span><span class="bx">≡</span></div><div class="row"><span class="bx">1. 목록</span><span class="bx">• 목록</span></div><div class="lb">단락</div></div>'
+     +'<div class="grp"><div class="row"><span class="bx">가나다 본문</span><span class="bx">제목 1</span><span class="bx">제목 2</span></div><div class="lb">스타일</div></div>'
+     +'<div class="grp"><div class="row"><span class="bx">찾기</span></div><div class="row"><span class="bx">바꾸기</span></div><div class="lb">편집</div></div></div>'
+     +'<div class="scroll" id="sc">'+'<div class="page-wrap">'+P.replace('<div class="page" id="pg"','<div class="page" id="pg" data-w="1"')+'</div></div>'
+     +'<div class="status st"></div>';
+  }else if(sk=='hwp'){
+    h='<div class="tbar">'+(S.tab||DEFTAB.hwp).replace(/ - 한글$/,'')+' - 한글</div>'
+     +'<div class="menu"><span>파일</span><span>편집</span><span>보기</span><span class="a">입력</span><span>서식</span><span>쪽</span><span>보안</span><span>검토</span><span>도구</span></div>'
+     +'<div class="ribbon"><span class="bx">오려 두기</span><span class="bx">복사하기</span><span class="bx">붙이기</span> │ <span class="bx">바탕글 ▾</span><span class="bx">함초롬바탕 ▾</span><span class="bx">10.0 ▾</span><b>가</b><i>가</i><u>가</u> │ <span class="bx">왼쪽</span><span class="bx">가운데</span><span class="bx">오른쪽</span><span class="bx">양쪽</span> │ <span class="bx">표</span><span class="bx">그림</span><span class="bx">차트</span></div>'
+     +'<div class="scroll" id="sc">'+P+'</div><div class="status st"></div>';
+  }else{
+    h='<div class="top"><span class="brand">데일리뉴스</span><span>'+ds+'</span></div>'
+     +'<div class="nav"><span class="a">사회</span><span>정치</span><span>경제</span><span>국제</span><span>문화</span><span>IT·과학</span><span>오피니언</span></div>'
+     +'<div class="scroll" id="sc"><div class="wrap"><div class="main"><div class="cat">사회 &gt; 사회일반</div>'
+     +T.replace('class="dtitle"','class="dtitle"').replace('<div class="dtitle"','<h1 class="dtitle"').replace('</div>','</h1>')
+     +'<div class="by">입력 '+ds+' 09:00 &nbsp;|&nbsp; 수정 '+ds+' 09:10 &nbsp;|&nbsp; 데일리뉴스 편집부</div>'+P+'</div>'
+     +'<div class="side"><h4>많이 본 뉴스</h4>'+NEWS_SIDE.map(function(t,i){return'<div><b>'+(i+1)+'</b>'+t+'</div>'}).join('')+'</div></div></div>';
+  }
+  if(sk!=='news')h=h.replace('<div class="page" id="pg"','<div class="page" id="pg"');
+  doc.innerHTML=h;
+  if(sk!=='news'){var pg=$('#pg');pg.insertAdjacentHTML('afterbegin',T);if(pg.dataset.w)pg.removeAttribute('data-w')}
+  if(S.mode==='write'&&!panic&&sk==='news'){}
+  doc.style.fontSize='';
+  var pgEl=$('#pg');pgEl.style.fontSize=(parseFloat(getComputedStyle(pgEl).fontSize)+S.fs)+'px';
+  document.body.classList.toggle('notitle',!S.title&&S.mode!=='write');
+  document.body.className=document.body.className.replace(/img-\w+/,'img-'+(S.mode==='write'&&!panic&&S.img==='hide'?'small':S.img));
+  var g=document.createElement('button');g.id='gear';g.title='설정 (F2)';g.textContent='⋯';g.onclick=toggleDrawer;doc.appendChild(g);
+  document.title=S.tab||DEFTAB[sk];setFav(sk);stat();
+  var dt=$('#dt');
+  if(edit){
+    var sv=function(){save('dg.draft',{title:dt.innerText.replace(/\n/g,' '),html:pgClean()});stat()};
+    var pgc=$('#pg');
+    var pgClean=function(){var c=pgc.cloneNode(true);var t=c.querySelector('#dt');if(t)t.remove();return c.innerHTML};
+    pgc.addEventListener('input',sv);dt.addEventListener('input',sv);
+    pgc.addEventListener('paste',function(e){
+      var fs=[].filter.call(e.clipboardData.files||[],function(f){return /^image\//.test(f.type)});
+      var h=e.clipboardData.getData('text/html');
+      if(fs.length&&!/<img/i.test(h)){e.preventDefault();putImages(fs);return}
+      if(h){e.preventDefault();document.execCommand('insertHTML',false,clean(h))}});
+    pgc.addEventListener('dragover',function(e){e.preventDefault()});
+    pgc.addEventListener('drop',function(e){
+      var fs=[].filter.call(e.dataTransfer.files||[],function(f){return /^image\//.test(f.type)});
+      if(!fs.length)return;e.preventDefault();
+      var r=document.caretRangeFromPoint&&document.caretRangeFromPoint(e.clientX,e.clientY);
+      if(r){var s=getSelection();s.removeAllRanges();s.addRange(r)}
+      putImages(fs)});
+  }
+}
+function putImages(files){
+  var list=[].slice.call(files).sort(function(a,b){return a.lastModified-b.lastModified&&0});
+  var n=0,out=[];
+  list.forEach(function(f,i){var r=new FileReader();r.onload=function(){out[i]='<img src="'+r.result+'">';if(++n==list.length){$('#pg').focus();document.execCommand('insertHTML',false,out.join('<div class="b"><br></div>')+'<div class="b"><br></div>');$('#pg').dispatchEvent(new Event('input'))}};r.readAsDataURL(f)});
+}
+function openDoc(){
+  inDoc=true;panic=false;document.body.classList.add('on');renderDoc();
+}
+function leave(){inDoc=false;panic=false;document.body.classList.remove('on');document.title='문서 모드';$('#fav').href='icon-192.png';closeDrawer();paintStart()}
+
+/* ---------- 설정 서랍 ---------- */
+function toggleDrawer(){$('#drawer').classList.contains('open')?closeDrawer():openDrawer()}
+function closeDrawer(){$('#drawer').classList.remove('open')}
+function openDrawer(){
+  var d=$('#drawer');
+  d.innerHTML='<h3>설정</h3>'
+   +'<label>모양</label><select id="s_skin"><option value="word">워드 문서</option><option value="hwp">한글 문서</option><option value="news">뉴스 기사</option></select>'
+   +'<label>탭 제목 (비우면 자동)</label><input type="text" id="s_tab" placeholder="'+DEFTAB[S.skin]+'">'
+   +'<label>글자 크기</label><div class="r"><button id="f_m">작게</button><button id="f_0">기본</button><button id="f_p">크게</button></div>'
+   +'<label>사진</label><select id="s_img"><option value="small">작게</option><option value="big">크게</option><option value="hide">숨김</option></select>'
+   +'<label class="ck"><input type="checkbox" id="s_title"> 글 제목 보이기</label>'
+   +'<label class="ck"><input type="checkbox" id="s_auto"> 다른 창으로 가면 자동으로 숨기기</label>'
+   +'<label>보기 / 쓰기</label><div class="r"><button id="m_read">읽기</button><button id="m_write">쓰기</button></div>'
+   +(S.mode==='write'?'<div class="r"><button id="s_img_add">사진 넣기 (여러 장)</button></div><input type="file" id="s_file" accept="image/*" multiple style="display:none">':'')
+   +'<div class="r" style="margin-top:14px"><button id="s_copy">글 복사</button><button id="s_home">처음 화면</button></div>'
+   +'<p style="font-size:12px;color:#666;margin:12px 0 0"><kbd>F2</kbd> 설정 닫기 · <kbd>Esc</kbd> 업무 화면으로 숨기기</p>';
+  $('#s_skin').value=S.skin;$('#s_tab').value=S.tab;$('#s_img').value=S.img;$('#s_title').checked=S.title;$('#s_auto').checked=S.auto;
+  var ch=function(){save('dg.set',S);renderDoc();$('#drawer').classList.add('open')};
+  $('#s_skin').onchange=function(){S.skin=this.value;S.tab='';ch();openDrawer()};
+  $('#s_tab').oninput=function(){S.tab=this.value;document.title=S.tab||DEFTAB[S.skin];save('dg.set',S)};
+  $('#s_tab').onchange=function(){renderDoc();openDrawer()};
+  $('#f_m').onclick=function(){S.fs-=1;ch()};$('#f_0').onclick=function(){S.fs=0;ch()};$('#f_p').onclick=function(){S.fs+=1;ch()};
+  $('#s_img').onchange=function(){S.img=this.value;ch()};
+  $('#s_title').onchange=function(){S.title=this.checked;ch()};
+  $('#s_auto').onchange=function(){S.auto=this.checked;save('dg.set',S)};
+  $('#m_read').onclick=function(){S.mode='read';ch();openDrawer()};
+  $('#m_write').onclick=function(){S.mode='write';if(!load('dg.draft',null))save('dg.draft',{title:'',html:'<div class="b"><br></div>'});ch();openDrawer()};
+  $('#s_copy').onclick=function(){copyDoc(this)};
+  if($('#s_img_add')){$('#s_img_add').onclick=function(){$('#s_file').click()};$('#s_file').onchange=function(){putImages(this.files);closeDrawer()}}
+  $('#s_home').onclick=leave;
+  d.classList.add('open');
+}
+function copyDoc(btn){
+  var pg=$('#pg').cloneNode(true);var t=pg.querySelector('#dt');var title=t?t.innerText:'';if(t)t.remove();
+  var html=pg.innerHTML,txt=pg.innerText;
+  var ok=function(){btn.textContent='복사됨 ✓';setTimeout(function(){btn.textContent='글 복사'},1500)};
+  try{navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]).then(ok,function(){fb()})}catch(e){fb()}
+  function fb(){var r=document.createRange();r.selectNodeContents($('#pg'));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();ok()}
+}
+
+/* ---------- 키 / 창 전환 ---------- */
+document.addEventListener('keydown',function(e){
+  if(!inDoc)return;
+  if(e.key==='Escape'){e.preventDefault();panic=!panic;if(panic)closeDrawer();var sc=$('#sc');var y=sc?sc.scrollTop:0;if(panic)window.__y=y;renderDoc();var s2=$('#sc');if(s2)s2.scrollTop=panic?0:(window.__y||0)}
+  else if(e.key==='F2'){e.preventDefault();toggleDrawer()}
+});
+window.addEventListener('blur',function(){if(inDoc&&S.auto&&!panic){panic=true;closeDrawer();window.__y=($('#sc')||{}).scrollTop||0;renderDoc()}});
+
+/* ---------- 북마클릿에서 글 받기 ---------- */
+window.addEventListener('message',function(e){
+  if(!window.opener||e.source!==window.opener||!e.data||!e.data.dgPayload)return;
+  clearInterval(window.__hs);
+  save('dg.read',{title:String(e.data.title||'').slice(0,300),html:clean(String(e.data.html||''))});
+  S.mode='read';save('dg.set',S);openDoc();
+});
+if(window.opener){
+  var tries=0;window.__hs=setInterval(function(){try{window.opener.postMessage({dgReady:1},'*')}catch(e){}if(++tries>40)clearInterval(window.__hs)},250);
+}
+paintStart();
+})();
+</script>
+</body>
+</html>
