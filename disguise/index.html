@@ -402,7 +402,7 @@ function openDrawer(){
 function exportHTML(root){
   var out=[],run=null;
   function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-  function endRun(){if(run!==null){out.push('<p>'+(run.replace(/<br>|\s|&nbsp;/g,'')?run:'<br>')+'</p>');run=null}}
+  function endRun(){if(run!==null){var parts=run.split('<br>');if(parts.length>1&&!parts[parts.length-1].replace(/\s|&nbsp;/g,''))parts.pop();parts.forEach(function(x){out.push('<p>'+(x.replace(/\s|&nbsp;/g,'')?x:'&nbsp;')+'</p>')});run=null}}
   function inline(n){
     if(n.nodeType==3)return esc(n.nodeValue);
     if(n.nodeType!=1)return'';
